@@ -139,20 +139,21 @@ public class ImageReaderUtils {
 
             if (orientation > 1 && orientation < 9){
 
-                BufferedInputStream bis2 = new BufferedInputStream(new ByteArrayInputStream(imageBytes));
-                BufferedImage originalImage = ImageIO.read(bis2);
-                AffineTransformOp affineTransformOp = new AffineTransformOp(affineTransform, AffineTransformOp.TYPE_BILINEAR);
-                BufferedImage destinationImage = new BufferedImage(originalImage.getHeight(), originalImage.getWidth(), originalImage.getType());
-                destinationImage = affineTransformOp.filter(originalImage, destinationImage);
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                ImageIO.write(destinationImage, "jpg", baos);
-                baos.flush();
-                byte[] imageInByte = baos.toByteArray();
-                baos.close();
+                try (BufferedInputStream bis2 = new BufferedInputStream(new ByteArrayInputStream(imageBytes))) {
+                    BufferedImage originalImage = ImageIO.read(bis2);
+                    AffineTransformOp affineTransformOp = new AffineTransformOp(affineTransform, AffineTransformOp.TYPE_BILINEAR);
+                    BufferedImage destinationImage = new BufferedImage(originalImage.getHeight(), originalImage.getWidth(), originalImage.getType());
+                    destinationImage = affineTransformOp.filter(originalImage, destinationImage);
+                    try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                        ImageIO.write(destinationImage, "jpg", baos);
+                        baos.flush();
+                        byte[] imageInByte = baos.toByteArray();
+                        logger.debug("Transformed - width=" + destinationImage.getWidth() + ", height=" + destinationImage.getHeight());
 
-                logger.debug("Transformed - width=" + destinationImage.getWidth() + ", height=" + destinationImage.getHeight());
-                FastByteArrayInputStream fbis = new FastByteArrayInputStream(imageInByte);
-                return ImageIO.createImageInputStream(fbis);
+                        FastByteArrayInputStream fbis = new FastByteArrayInputStream(imageInByte);
+                        return ImageIO.createImageInputStream(fbis);
+                    }
+                }
             } else {
                 FastByteArrayInputStream fbis = new FastByteArrayInputStream(imageBytes);
                 return ImageIO.createImageInputStream(fbis);

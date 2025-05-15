@@ -99,31 +99,34 @@ public class ImageTiler {
         ImageReader reader = ImageReaderUtils.findCompatibleImageReader(bytes);
 
         if (reader != null) {
+            try {
 
-            int srcHeight = reader.getHeight(0);
-            int srcWidth = reader.getWidth(0);
+                int srcHeight = reader.getHeight(0);
+                int srcWidth = reader.getWidth(0);
 
-            int height = (int) Math.ceil( ((double) reader.getHeight(0)) / ((double) subsample));
-            int rows = (int) Math.ceil( ((double) height) / ((double) _tileSize));
+                int height = (int) Math.ceil(((double) reader.getHeight(0)) / ((double) subsample));
+                int rows = (int) Math.ceil(((double) height) / ((double) _tileSize));
 
-            int stripWidth = _tileSize * subsample * _maxColsPerStrip;
-            int numberOfStrips = (int) Math.ceil( ((double) srcWidth) / ((double) stripWidth));
+                int stripWidth = _tileSize * subsample * _maxColsPerStrip;
+                int numberOfStrips = (int) Math.ceil(((double) srcWidth) / ((double) stripWidth));
 
-            for (int stripIndex = 0; stripIndex < numberOfStrips; stripIndex++) {
+                for (int stripIndex = 0; stripIndex < numberOfStrips; stripIndex++) {
 
-                int srcStripOffset = stripIndex * stripWidth;
-                if (srcStripOffset > srcWidth) {
-                    continue;
+                    int srcStripOffset = stripIndex * stripWidth;
+                    if (srcStripOffset > srcWidth) {
+                        continue;
+                    }
+
+                    Rectangle stripRect = new Rectangle(srcStripOffset, 0, stripWidth, srcHeight);
+                    ImageReadParam params = reader.getDefaultReadParam();
+                    params.setSourceRegion(stripRect);
+                    params.setSourceSubsampling(subsample, subsample, 0, 0);
+                    BufferedImage strip = reader.read(0, params);
+                    splitStripIntoTiles(strip, levelSink, rows, stripIndex, ioThreadPool);
                 }
-
-                Rectangle stripRect = new Rectangle(srcStripOffset, 0, stripWidth, srcHeight);
-                ImageReadParam params = reader.getDefaultReadParam();
-                params.setSourceRegion(stripRect);
-                params.setSourceSubsampling(subsample, subsample, 0, 0);
-                BufferedImage strip = reader.read(0, params);
-                splitStripIntoTiles(strip, levelSink, rows, stripIndex, ioThreadPool);
+            } finally {
+                reader.dispose();
             }
-            reader.dispose();
         } else {
             throw new RuntimeException("No readers found suitable for file");
         }
