@@ -179,20 +179,22 @@ public class ImageTiler {
                     destTile = new BufferedImage(_tileSize, _tileSize, BufferedImage.TYPE_3BYTE_BGR);
                 }
                 Graphics g = destTile.getGraphics();
+                try {
+                    // We have to create a blank tile, and transfer the clipped tile into the appropriate spot (bottom left)
+                    if (_tileFormat == TileFormat.JPEG && tile != null) {
+                        // JPEG doesn't support transparency, and this tile is an edge tile so fill the tile with a background color first
+                        g.setColor(_tileBackgroundColor);
+                        g.fillRect(0, 0, _tileSize, _tileSize);
+                    }
 
-                // We have to create a blank tile, and transfer the clipped tile into the appropriate spot (bottom left)
-                if (_tileFormat == TileFormat.JPEG && tile != null) {
-                    // JPEG doesn't support transparency, and this tile is an edge tile so fill the tile with a background color first
-                    g.setColor(_tileBackgroundColor);
-                    g.fillRect(0, 0, _tileSize, _tileSize);
+                    if (tile != null) {
+                        // Now blit the tile to the destTile
+                        g.drawImage(tile, 0, _tileSize - tile.getHeight(), null);
+                    }
+                } finally {
+                    // Clean up!
+                    g.dispose();
                 }
-
-                if (tile != null) {
-                    // Now blit the tile to the destTile
-                    g.drawImage(tile, 0, _tileSize - tile.getHeight(), null);
-                }
-                // Clean up!
-                g.dispose();
                 // Shunt this off to the io writers.
                 ByteSink tileSink = columnSink.getTileSink(rows - y - 1);
                 ioThreadPool.submit(new ImageTiler.SaveTileTask(tileSink, destTile));
